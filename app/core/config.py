@@ -6,7 +6,7 @@ from functools import lru_cache
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -40,6 +40,40 @@ class Settings(BaseSettings):
 
     #: IANA timezone used to interpret due dates and fine calculations.
     timezone: str = "Asia/Tehran"
+
+    # --- Identity, tokens, cookies, CSRF (F-002 / ADR-0002) ---
+    jwt_secret: str = "development-only-secret-change-me-please-32b"
+    jwt_algorithm: Literal["HS256"] = "HS256"
+    jwt_issuer: str = "digital-library"
+    jwt_audience: str = "digital-library-clients"
+
+    access_token_minutes: int = Field(default=60, ge=1)
+    refresh_idle_days: int = Field(default=14, ge=1)
+    refresh_absolute_days: int = Field(default=30, ge=1)
+    refresh_reuse_grace_seconds: int = Field(default=60, ge=0)
+    verification_token_hours: int = Field(default=24, ge=1)
+    reset_token_minutes: int = Field(default=30, ge=1)
+
+    access_cookie_name: str = "dl_access"
+    refresh_cookie_name: str = "dl_refresh"
+    csrf_cookie_name: str = "dl_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+    frontend_base_url: str = "http://localhost:5173"
+
+    # --- Email adapter / outbox (F-002 / ADR-0003) ---
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1, le=65_535)
+    smtp_username: str = ""
+    smtp_password: str = ""
+    email_from: str = "noreply@library.local"
+    outbox_max_attempts: int = Field(default=3, ge=1)
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _require_jwt_secret_length(cls, value: str) -> str:
+        if len(value) < 32:
+            raise ValueError("jwt_secret must contain at least 32 characters")
+        return value
 
     @field_validator("database_url")
     @classmethod

@@ -59,8 +59,26 @@
 - Server-side authorization on every protected operation.
 - PostgreSQL integration tests for borrow concurrency.
 
+## Identity decisions (F-002 — approved 2026-11-19)
+
+The six previously open identity questions are resolved in
+`docs/features/F-002-identity/SPEC.md` and recorded in
+`docs/adr/ADR-0002-sessions-and-authentication-transport.md` and
+`docs/adr/ADR-0003-password-policy-and-credential-recovery.md`:
+
+- Member self-registration is allowed; staff accounts are never creatable over HTTP.
+- Email verification is optional and non-gating (approved academic simplification).
+- Access tokens live 1 hour; refresh tokens rotate with 14-day idle / 30-day absolute caps and
+  reuse detection (approved academic simplification of the access-token lifetime).
+- F-002 defines role identifiers only; RBAC policy is F-003.
+- Passwords use NFKC normalization, a 12–128 character policy, and Argon2id.
+- Reset/verification tokens are hashed, single-use, delivered by email with the token in the URL
+  fragment, and valid for 30 minutes / 24 hours respectively.
+
 ## Open decisions
 
+- When email verification should become mandatory before a production deployment (currently an
+  approved deliberate simplification; see the F-002 SPEC).
 - Exact fine rate, grace period, and cap values.
 - Whether members can borrow directly (self-service) or only through a librarian.
 - Reservation pickup window duration.

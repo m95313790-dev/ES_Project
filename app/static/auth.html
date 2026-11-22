@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Library — Sign in</title>
+<style>
+  :root {
+    --indigo: #4f46e5; --indigo-dark: #4338ca; --violet: #7c3aed;
+    --slate-900: #0f172a; --slate-700: #334155; --slate-500: #64748b;
+    --slate-300: #cbd5e1; --slate-200: #e2e8f0; --slate-100: #f1f5f9;
+    --rose: #e11d48; --emerald: #059669;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    padding: 32px 16px; color: var(--slate-900);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 12% -10%, #c7d2fe 0%, transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, #ddd6fe 0%, transparent 55%),
+      linear-gradient(160deg, #f8fafc 0%, #eef2ff 55%, #f8fafc 100%);
+  }
+  .shell { width: 100%; max-width: 440px; }
+  .card {
+    width: 100%; padding: 36px; border-radius: 24px;
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: 0 24px 60px -20px rgba(49, 46, 129, .35), 0 8px 24px -12px rgba(15, 23, 42, .18);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .brand-mark {
+    width: 44px; height: 44px; flex: none; border-radius: 14px;
+    display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    box-shadow: 0 10px 20px -10px rgba(79, 70, 229, .9);
+  }
+  .brand-mark svg { width: 23px; height: 23px; }
+  .brand h1 { margin: 0; font-size: 1.22rem; letter-spacing: -.02em; }
+  .brand p { margin: 3px 0 0; font-size: .82rem; color: var(--slate-500); }
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 4px; margin-bottom: 22px; border-radius: 14px; background: var(--slate-100);
+  }
+  .tab {
+    appearance: none; border: 0; cursor: pointer; padding: 10px 8px;
+    border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 600;
+    color: var(--slate-500); background: transparent; transition: .18s ease;
+  }
+  .tab[aria-selected="true"] {
+    color: var(--indigo-dark); background: #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, .1);
+  }
+  .tab:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid rgba(79, 70, 229, .35); outline-offset: 2px;
+  }
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block; margin-bottom: 7px; font-size: .78rem; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--slate-700);
+  }
+  .field input {
+    width: 100%; padding: 13px 14px; font: inherit; font-size: .95rem;
+    color: var(--slate-900); background: #fff;
+    border: 1px solid var(--slate-200); border-radius: 12px; transition: .18s ease;
+  }
+  .field input::placeholder { color: #94a3b8; }
+  .field input:hover { border-color: var(--slate-300); }
+  .field input:focus {
+    border-color: var(--indigo); outline: none; box-shadow: 0 0 0 4px rgba(79, 70, 229, .12);
+  }
+  .primary {
+    width: 100%; margin-top: 6px; padding: 14px 18px; border: 0; cursor: pointer;
+    border-radius: 12px; color: #fff; font: inherit; font-size: .95rem; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+    box-shadow: 0 12px 24px -12px rgba(79, 70, 229, .9);
+    transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+  }
+  .primary:hover:not(:disabled) {
+    transform: translateY(-1px); box-shadow: 0 16px 28px -12px rgba(79, 70, 229, 1);
+  }
+  .primary:disabled { cursor: not-allowed; opacity: .75; }
+  .spinner {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .45); border-top-color: #fff;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .banner {
+    display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+    border-radius: 12px; font-size: .87rem; line-height: 1.4; margin-bottom: 18px;
+  }
+  .banner::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 5px;
+  }
+  .banner.error { color: #9f1239; background: #fff1f2; border: 1px solid #fecdd3; }
+  .banner.error::before { background: var(--rose); }
+  .banner.success { color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; }
+  .banner.success::before { background: var(--emerald); }
+  .hint { margin: 18px 0 0; text-align: center; font-size: .8rem; color: var(--slate-500); }
+  .dashboard-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .avatar {
+    width: 52px; height: 52px; flex: none; border-radius: 16px;
+    display: grid; place-items: center; color: #fff; font-size: 1.35rem; font-weight: 700;
+    background: linear-gradient(135deg, var(--indigo), var(--violet));
+  }
+  .dashboard-head h2 { margin: 0; font-size: 1.05rem; }
+  .dashboard-head p { margin: 4px 0 0; font-size: .82rem; color: var(--slate-500); }
+  .detail {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 0; border-top: 1px solid var(--slate-100); font-size: .9rem;
+  }
+  .detail span:first-child {
+    color: var(--slate-500); font-size: .8rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .detail span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: #eef2ff; color: var(--indigo-dark); font-size: .78rem; font-weight: 700;
+  }
+  .badge.muted { background: var(--slate-100); color: var(--slate-500); }
+  @media (max-width: 480px) {
+    body { padding: 16px 12px; }
+    .card { padding: 26px 20px; border-radius: 20px; }
+    .brand { margin-bottom: 20px; }
+    .tab { font-size: .85rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+  <section class="card" aria-labelledby="app-title">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 6.5C10.4 5 8.4 4.5 5 4.5v13c3.4 0 5.4.5 7 2 1.6-1.5 3.6-2 7-2v-13c-3.4 0-5.4.5-7 2z"/><path d="M12 6.5v13"/>
+        </svg>
+      </div>
+      <div>
+        <h1 id="app-title">Digital Library</h1>
+        <p>Your books, wherever you are.</p>
+      </div>
+    </header>
+
+    <div id="success-message" class="banner success" role="status" hidden></div>
+    <div id="error-message" class="banner error" role="alert" hidden></div>
+
+    <div id="auth-pane">
+      <div class="tabs" role="tablist" aria-label="Authentication">
+        <button id="tab-login" class="tab" type="button" role="tab" aria-selected="true"
+                aria-controls="login-form" data-action="show-login">Sign in</button>
+        <button id="tab-register" class="tab" type="button" role="tab" aria-selected="false"
+                aria-controls="register-form" data-action="show-register" tabindex="-1">Register</button>
+      </div>
+
+      <form id="login-form" data-idle-label="Sign in" novalidate>
+        <div class="field">
+          <label for="login-email">Email address</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@library.org" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        </div>
+        <button class="primary" type="submit">
+          <span class="spinner" aria-hidden="true" hidden></span><span class="label">Sign in</span>
+        </button>
+      </form>
+
+      <form id="register-form" data-idle-label="Create account" novalidate hidden>
+        <div class="field">
+          <label for="register-email">Email address</label>
+          <input id="register-email" name="email" type="email" autocomplete="email" placeholder="you@library.org" required>
+        </div>
+        <div class="field">
+          <label for="register-password">Password</label>
+          <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required>
+        </div>
+        <button class="primary" type="submit">
+          <span class="spinner" aria-hidden="true" hidden></span><span class="label">Create account</span>
+        </button>
+      </form>
+      <p class="hint">Demo page — accounts are created as library members.</p>
+    </div>
+
+    <section id="dashboard" aria-labelledby="dashboard-title" hidden>
+      <div class="dashboard-head">
+        <div id="dash-avatar" class="avatar" aria-hidden="true">M</div>
+        <div>
+          <h2 id="dashboard-title">Welcome to your library</h2>
+          <p>You are signed in and ready to borrow.</p>
+        </div>
+      </div>
+      <div class="detail"><span>Email</span><span id="dash-email"></span></div>
+      <div class="detail"><span>Role</span><span id="dash-role" class="badge"></span></div>
+      <div class="detail"><span>Verification</span><span id="dash-verified" class="badge"></span></div>
+    </section>
+
+    <footer class="hint" style="margin-bottom:0">Digital Library · Academic demo</footer>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const REGISTER_PATH = "/api/v1/auth/register";
+  const LOGIN_PATH = "/api/v1/auth/login";
+  const ME_PATH = "/api/v1/auth/me";
+  const GENERIC = "Something went wrong. Please try again.";
+  const KNOWN = {
+    invalid_credentials: "Invalid email or password.",
+    email_already_registered: "An account with that email already exists.",
+    rate_limited: "Too many attempts. Please try again later.",
+    account_disabled: "This account is disabled.",
+    csrf_failed: "Your session expired. Please try again."
+  };
+  const $ = (id) => document.getElementById(id);
+  const forms = { login: $("login-form"), register: $("register-form") };
+  const tabs = { login: $("tab-login"), register: $("tab-register") };
+  const successBox = $("success-message");
+  const errorBox = $("error-message");
+  let accessToken = null;
+
+  function clearMessages() {
+    successBox.hidden = true;
+    errorBox.hidden = true;
+  }
+  function showMessage(kind, text) {
+    const box = kind === "error" ? errorBox : successBox;
+    const other = kind === "error" ? successBox : errorBox;
+    other.hidden = true;
+    box.textContent = text;
+    box.hidden = false;
+  }
+  function messageFrom(payload, fallback) {
+    const error = payload && payload.error;
+    if (!error) return fallback;
+    if (error.code === "validation_error") {
+      const details = Array.isArray(error.details) ? error.details : [];
+      const first = details.find((d) => d && d.msg);
+      return first ? first.msg : "Please check your input.";
+    }
+    return KNOWN[error.code] || error.message || fallback;
+  }
+  function showTab(name) {
+    const isLogin = name === "login";
+    forms.login.hidden = !isLogin;
+    forms.register.hidden = isLogin;
+    tabs.login.setAttribute("aria-selected", String(isLogin));
+    tabs.register.setAttribute("aria-selected", String(!isLogin));
+    tabs.login.tabIndex = isLogin ? 0 : -1;
+    tabs.register.tabIndex = isLogin ? -1 : 0;
+    clearMessages();
+  }
+  function setLoading(form, busy, label) {
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = busy;
+    button.querySelector(".spinner").hidden = !busy;
+    button.querySelector(".label").textContent = busy ? label : form.dataset.idleLabel;
+    form.querySelectorAll("input").forEach((input) => { input.disabled = busy; });
+  }
+  async function request(path, options) {
+    const opts = options || {};
+    const init = {
+      method: opts.method || "GET",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }
+    };
+    if (opts.headers) Object.assign(init.headers, opts.headers);
+    if (opts.body) init.body = JSON.stringify(opts.body);
+    let response;
+    try {
+      response = await fetch(path, init);
+    } catch {
+      throw new Error("Cannot reach the server. Please try again.");
+    }
+    let payload = null;
+    try { payload = await response.json(); } catch { /* empty response body */ }
+    if (!response.ok) throw new Error(messageFrom(payload, GENERIC));
+    return payload;
+  }
+  function showDashboard(profile) {
+    const email = profile.email || "";
+    $("dash-email").textContent = email;
+    $("dash-role").textContent = profile.role || "member";
+    $("dash-verified").textContent = profile.email_verified ? "Verified" : "Not required";
+    $("dash-verified").className = profile.email_verified ? "badge" : "badge muted";
+    $("dash-avatar").textContent = (email.charAt(0) || "M").toUpperCase();
+    $("auth-pane").hidden = true;
+    $("dashboard").hidden = false;
+  }
+  async function authenticate(form, mode) {
+    if (form.dataset.busy === "true") return;
+    clearMessages();
+    const email = form.elements.email.value.trim();
+    const password = form.elements.password.value;
+    if (!email || !password) {
+      showMessage("error", "Please enter both your email and password.");
+      return;
+    }
+    form.dataset.busy = "true";
+    setLoading(form, true, mode === "register" ? "Creating account…" : "Signing in…");
+    let signedIn = false;
+    try {
+      if (mode === "register") {
+        await request(REGISTER_PATH, { method: "POST", body: { email, password } });
+      }
+      const tokens = await request(LOGIN_PATH, { method: "POST", body: { email, password } });
+      accessToken = tokens.access_token;
+      const profile = await request(ME_PATH, { headers: { Authorization: "Bearer " + accessToken } });
+      showDashboard(profile);
+      showMessage("success", mode === "register" ? "Account created — welcome!" : "Signed in successfully.");
+      signedIn = true;
+    } catch (error) {
+      showMessage("error", error instanceof Error ? error.message : GENERIC);
+    } finally {
+      form.dataset.busy = "false";
+      setLoading(form, false);
+      if (signedIn) form.reset();
+    }
+  }
+  Object.entries(tabs).forEach(([name, tab]) => {
+    tab.addEventListener("click", () => showTab(tab.dataset.action === "show-register" ? "register" : "login"));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const next = name === "login" ? "register" : "login";
+      showTab(next);
+      tabs[next].focus();
+    });
+  });
+  forms.login.addEventListener("submit", (event) => {
+    event.preventDefault();
+    authenticate(forms.login, "login");
+  });
+  forms.register.addEventListener("submit", (event) => {
+    event.preventDefault();
+    authenticate(forms.register, "register");
+  });
+})();
+</script>
+</body>
+</html>

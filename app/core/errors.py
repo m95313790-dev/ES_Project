@@ -45,6 +45,38 @@ def error_code_for_status(status_code: int) -> str:
     return _STATUS_ERROR_CODES.get(status_code, f"http_{status_code}")
 
 
+class ApiError(Exception):
+    """An application error carrying a stable public code and HTTP status.
+
+    Application services raise this without depending on any web framework; the handler below
+    translates it into the shared F-001 error envelope at the API boundary.
+    """
+
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        *,
+        details: list[dict[str, Any]] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.details = details
+
+
+async def api_error_handler(request: Request, exc: Exception) -> Response:
+    """Map an ``ApiError`` raised by application logic into the standard envelope."""
+    if not isinstance(exc, ApiError):
+        return _internal_error_response()
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_envelope(exc.code, exc.message, exc.details),
+    )
+
+
 def error_envelope(
     code: str,
     message: str,
@@ -74,6 +106,17 @@ async def http_exception_handler(request: Request, exc: Exception) -> Response:
     """Map Starlette/FastAPI HTTP errors into the standard envelope."""
     if not isinstance(exc, StarletteHTTPException):
         return _internal_error_response()
+
+    if isinstance(exc.detail, dict):
+        # Allow framework-level errors (e.g. CSRF) to carry an explicit stable code.
+        code = str(exc.detail.get("code") or error_code_for_status(exc.status_code))
+        message = str(exc.detail.get("message") or _STATUS_MESSAGES.get(exc.status_code, ""))
+        details = exc.detail.get("details")
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=error_envelope(code, message, details if isinstance(details, list) else None),
+            headers=getattr(exc, "headers", None),
+        )
 
     message = (
         exc.detail
@@ -129,3 +172,4 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(SQLAlchemyError, database_exception_handler)
+    app.add_exception_handler(ApiError, api_error_handler)

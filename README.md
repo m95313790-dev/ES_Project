@@ -65,6 +65,44 @@ Operational endpoints:
 - `GET /api/v1/ready` — readiness (checks database connectivity).
 - `GET /docs` — OpenAPI UI.
 
+### Identity endpoints (F-002)
+
+All identity routes live under `/api/v1/auth`:
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/register` | none | Self-register a `Member` (role cannot be chosen). |
+| `POST` | `/verify-email` | none | Consume a verification token. |
+| `POST` | `/resend-verification` | none | Resend the verification email (generic `202`). |
+| `POST` | `/login` | none | Issue access and rotating refresh tokens. |
+| `POST` | `/refresh` | refresh token | Rotate the token pair. |
+| `POST` | `/logout` | access token | Revoke the current session family. |
+| `GET` | `/me` | access token | Return the caller's public account fields. |
+| `POST` | `/password/forgot` | none | Request a reset token (generic `202`). |
+| `POST` | `/password/reset` | none | Consume a reset token and set a new password. |
+
+Browsers use `HttpOnly` cookies plus a readable `dl_csrf` companion cookie; state-changing
+cookie-authenticated requests must send `X-CSRF-Token`. API clients use `Authorization: Bearer`
+and are CSRF-exempt. Email verification is **optional** in this academic project, and access
+tokens last one hour (approved simplifications — see the F-002 SPEC and ADR-0002/0003).
+
+Identity settings (JWT secret/issuer/audience, token lifetimes, cookie/CSRF names, SMTP, and
+frontend URL) are documented in `.env.example`. No real secret belongs in either file.
+
+### Static authentication demo page (F-016)
+
+`GET /login` and `GET /register` both serve `app/static/auth.html`, a dependency-free HTML/CSS/JS
+page for demonstrating sign-up and sign-in against the F-002 API. Static files are available at
+`/static`. The page keeps the access token in JavaScript memory only and does not use browser
+storage; a reload starts a fresh session. It is a temporary academic demo, not the long-term Vue
+frontend planned in F-012.
+
+The first Admin is created offline, never via HTTP:
+
+```powershell
+python -m app.services.identity.bootstrap --email admin@example.com --password-file .\bootstrap-secret.txt
+```
+
 ### Layout
 
 ```text
