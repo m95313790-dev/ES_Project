@@ -212,7 +212,8 @@ All instants are UTC; the library IANA timezone from F-001 is not used for token
 - Expired, consumed, wrong-purpose, or malformed tokens → identical `400 invalid_token`.
 - Refresh token replay within the 60-second grace returns the same session (idempotent); after
   grace it revokes the family.
-- SMTP unavailable → account/change still commits; outbox records failure for retry.
+- SMTP unavailable → account/change still commits; outbox records failure for retry. Exhausted or
+  backed-off messages are not retried on later requests (fix 2026-11-27).
 - Unknown email on forgot/resend → identical `202` response and no email sent.
 - Password with Unicode normalization ambiguity → NFKC-normalized before policy check and hashing;
   identical normalized passwords must verify.

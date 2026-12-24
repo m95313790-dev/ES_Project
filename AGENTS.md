@@ -248,3 +248,128 @@ For each task, report:
 8. Remaining risks or follow-up tasks.
 
 If asked to implement a feature without its SPEC/PLAN, stop at the intake gate and create or request approval for those documents. Do not bypass this rule because the requested change appears small.
+
+
+## 19. Frontend reference and multi-tool coordination
+
+- The approved sign-in reference is `https://ketabrah.com/users/signin` (observed 2026-11-27): dark
+  page `#131313`, green accent `#5e942b`, filled `#282a2c` inputs with 10px radius, solid green
+  primary button, 400px column. The earlier read-only copy at
+  `E:\talebi\extracted\auction-shop-dev\` (React + Tailwind) is a historical reference only. This
+  repository's frontend is Vue 3 + TypeScript with hand-written CSS tokens: port layout, spacing,
+  colours, and copy, never React components, Tailwind classes, vendor assets, or `package.json`.
+- The sign-in look is owned by `frontend/src/components/auth/AuthShell.vue`,
+  `frontend/src/components/ui/FormField.vue`, `frontend/src/views/LoginView.vue`, and
+  `frontend/src/styles/tokens.css`. Restyle there; do not add a second login page, a CSS framework,
+  or a separate theme store.
+- The post-login landing is `frontend/src/views/DashboardView.vue` (route `/dashboard`): the
+  ketabrah-style book catalog (F-018) inside `frontend/src/components/layout/CatalogHeader.vue`,
+  which owns the brand, nav, account chip, and logout through `POST /api/v1/auth/logout`. A
+  development-only «ورود به پنل مدیریت» shortcut in `LoginView.vue` signs in with
+  `VITE_DEMO_ADMIN_EMAIL`/`VITE_DEMO_ADMIN_PASSWORD` from the gitignored
+  `frontend/.env.development` and lands on `/admin`; it must stay behind `import.meta.env.DEV` with
+  no role bypass, and production builds must never carry those values. The Admin account itself is
+  created offline with `python -m app.services.identity.bootstrap`. Styles are
+  the `.dash-*`, `.catalog-*`, and `.book-*` blocks in `frontend/src/styles/tokens.css`; `/login`
+  and `/signup` must keep pushing `/dashboard` after success. The catalog and book detail are public
+  (guest browsing); only `/profile` and `/admin` are guarded, and the header must show «ورود» and
+  «ثبت‌نام» instead of the account chip for guests.
+- The F-018 catalog is presentation-only demo data. Metadata lives in
+  `frontend/src/data/books.ts` and was taken from public ketabrah.com book pages on 2026-11-27;
+  covers live in `frontend/public/covers/` as `<id>.jpg` and must stay local (no hotlinking, no
+  runtime calls to ketabrah.com). `frontend/src/views/BookDetailView.vue` (`/books/:id`) must keep
+  the borrow action disabled and attributed until F-005/F-007 exist; do not invent stock, loans, or
+  prices, and keep the source note visible.
+- The support entry (F-019) is `frontend/src/components/layout/SupportWidget.vue` plus
+  `frontend/src/views/SupportView.vue` (`/support`). The fixed «سوالی دارید؟» link belongs on
+  browsing pages only (hidden on login/signup and on `/support`), and the page must stay honest that
+  chat/ticket support is not implemented — never add fake support emails or phone numbers.
+- The F-020 professional UX surfaces are `frontend/src/stores/shelf.ts`, `frontend/src/stores/theme.ts`,
+  `frontend/src/views/AccountView.vue`, and `frontend/src/views/PrivacyView.vue`. `localStorage` may
+  hold only `library.shelf.v1`, `library.holds.v1` (book ids only), and `library.theme.v1`; never
+  tokens, passwords, email, or history. Loan, queue, and notification sections must stay honest empty
+  states until F-007/F-009/F-011 exist; do not invent due dates, queue positions, or reminders.
+  Backend-dependent professional features are tracked in F-021 and are not part of the UI build.
+- F-023 owns the visual language: `frontend/src/styles/tokens.css` (the F-023 block: fonts, glass
+  header, hero, spotlight, card polish, detail glow, footer, reduced motion), `frontend/public/fonts/`
+  (Vazirmatn, SIL OFL — bundled, never a runtime CDN), and `frontend/src/components/layout/SiteFooter.vue`.
+  Keep new surfaces on the `.dash-page` tokens so both themes work; the spotlight is data-derived
+  from `BOOKS` and must stay hidden while a filter or query is active.
+- Back navigation is one shared control, `frontend/src/components/layout/BackLink.vue` (rendered by
+  `CatalogHeader`, `AuthShell`, `ProfileView`, `ForbiddenView`, and `AdminShell`). It calls
+  `router.back()` when the session has in-app history and otherwise pushes `/dashboard`; it is hidden
+  on the catalog home. Do not add a second back button inside individual pages.
+- F-022 owns the public shelf page `frontend/src/views/ShelfView.vue` (`/shelf`), the shared grid
+  `frontend/src/components/shelf/ShelfGrid.vue`, and `frontend/src/stores/holds.ts`. The «قفسهٔ من»
+  navigation entry sits between «داشبورد من» and «پشتیبانی» in `CatalogHeader.vue`. «رزرو کتاب» on
+  `/books/:id` records a device-local request only — keep the note that the server-side reservation
+  queue (F-009) is not live; never render availability, queue position, or pickup dates.
+- F-024 owns the admin console: `frontend/src/components/layout/AdminShell.vue` and
+  `frontend/src/views/admin/` (`AdminHomeView` at `/admin`, `AdminBooksView` at `/admin/books`, both
+  children of the shell's `<RouterView />`). Every number there is derived from `BOOKS`; the user,
+  loan/fine, and report areas stay labelled `به زودی` until F-003/F-007/F-008/F-013 — never invent
+  counts, queues, or due dates. «پنل مدیر» appears in `CatalogHeader` and on `/account` only for
+  `role === 'Admin'`. The route guard is UX-only; backend RBAC stays authoritative. The console has
+  its own fixed black-and-green palette (`.admin-console`, `--a-*` tokens mirroring the catalog
+  `#101211`/`#191b19`/`#7fb33c` colours) and deliberately does not follow the light/dark toggle, so
+  there is no theme toggle in `AdminShell`; don't reintroduce one. Its topbar search
+  pushes `/admin/books?q=…`, which `AdminBooksView` must keep syncing with `route.query.q`. Book
+title/details links and the overview deal list go to the admin-only `/admin/books/:id`
+(`AdminBookDetailView`: cover, specifications, price/discount, publisher summary), not to the public
+`/books/:id`; keep that page read-only and behind `meta.requiresAdmin`.
+- F-025 owns the catalog search control and demo discounts: `DashboardView.vue`'s
+  `.catalog-search` form (`draft` vs committed `query`; «جست‌وجو» submit + `×` clear; typing only
+  feeds suggestions), the «تخفیف‌های ویژه» shelf, card/detail badges, `Book.discountPercent` in
+  `frontend/src/data/books.json`, and `originalPrice`/`formatPercent` in
+  `frontend/src/utils/format.ts`. Discount percentages are demo data and the page note must say so;
+  never claim they came from ketabrah or attach a checkout/stock meaning to them.
+- Several AI tools edit this repository. Read `git status` first, keep changes inside the files your
+  task owns (see the Tool coordination table in `Task-List.md`), and do not rename, move, or reformat
+  files you do not own.
+- Frontend commands: Node/npm are not on `PATH`. Use the portable toolchain at
+  `C:\Users\Afifeh\AppData\Local\Temp\opencode\node-portable\node-v22.23.5-win-x64`
+  (add it to `PATH` for the session). Bun's bundled `vue-tsc` cannot resolve `.vue` shims, so run
+  `npm run typecheck`, `npm run test`, and `npm run build` with that Node, not with Bun.
+- Every material change must update `Task-List.md` and the owning feature's `SPEC.md`/`PLAN.md` in the
+  same change.
+
+## 20. Role journeys and end-to-end testing (Playwright) — required process
+
+Every capability change must be reflected in the browser-level journey suite. The process is
+mandatory, in this order:
+
+1. **Inventory capabilities per role.** For each role — Guest (بازدیدکننده), Member (عضو کتابخانه),
+   Librarian (کتابدار), Administrator (مدیر سامانه) — list what the product can actually do *today*
+   and what is still waiting on a feature. Only merged behaviour counts; a `Planned` capability names
+   its blocking feature id. Never present an unimplemented capability as available.
+2. **Write the journey.** Each role owns a document in `docs/journeys/` (`guest.md`, `member.md`,
+   `librarian.md`, `admin.md`, indexed by `README.md`). A journey is numbered (`J-G1`, `J-M1`, `J-L1`,
+   `J-A1`), lists ordered user steps with the observable expected result, and names its Playwright
+   test. `Planned` journeys stay documented without a test — do not write a test that only asserts
+   something is missing.
+3. **Generate the E2E test.** One spec per role in `frontend/e2e/journeys/<role>.spec.ts`. The test
+   title starts with the journey id (`J-M3: …`), so a failure names the regressed journey. Drive the
+   UI through accessible selectors (`getByRole`, labels, URLs) or stable class hooks, assert visible
+   outcomes (`fa-IR` counts, headings, status text), and give each test its own browser context.
+4. **Run the suite.** `cd frontend && npm run test:e2e`. It needs the real FastAPI app and the real Vue
+   app: `frontend/playwright.config.ts` reuses servers already listening on 8000/5173 and starts them
+   when they are absent. Report the executed command and the actual pass/fail counts; never claim a
+   run that did not happen.
+5. **Update the records in the same change.** Journey document, `Task-List.md`, and the owning
+   feature's `SPEC.md`/`PLAN.md`. If a capability is added or removed, the journey changes with it.
+
+Rules:
+
+- Tests assert only data the product can produce (catalog data, the signed-in profile, device-local
+  shelf/holds). Never invent loans, queues, due dates, fines, or reports to make a journey pass.
+- Do not weaken or skip a journey to get a green run. Fix the cause; if a journey is genuinely blocked,
+  mark it `Planned` in the document and say so in the report.
+- Development fixtures live in `frontend/e2e/fixtures.ts`. The member account
+  (`e2e.member@library.local`) is seeded through the public API on first use; the administrator is the
+  bootstrapped `admin@library.local` reached through the existing `import.meta.env.DEV` shortcut, so no
+  credential enters `src/` or a production bundle. `e2e/` is excluded from `tsconfig.json` and from
+  Vitest (`src/**/*.test.ts`), so browser tests never run twice.
+- Chromium only, one worker: the sign-in endpoint is rate limited and the session is per-tab.
+  `playwright-report/`, `test-results/`, and `playwright-install.log` are ignored; keep traces and
+  screenshots out of git.
+- This suite is a local gate. CI integration and librarian journeys stay open until F-013 lands.

@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     csrf_cookie_name: str = "dl_csrf"
     csrf_header_name: str = "X-CSRF-Token"
     frontend_base_url: str = "http://localhost:5173"
+    #: Built Vue SPA output; relative paths resolve from the repository root (F-017).
+    frontend_dist_dir: str = "frontend/dist"
 
     # --- Email adapter / outbox (F-002 / ADR-0003) ---
     smtp_host: str = "localhost"

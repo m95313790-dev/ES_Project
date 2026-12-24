@@ -158,6 +158,18 @@ Known limitations carried forward: no dedicated outbox worker (F-011/F-015), no 
 concurrency tests for refresh rotation (F-015), and an access token remains usable for up to one
 hour after logout (accepted in ADR-0002). Status is `In Review` pending human verification.
 
+### Post-review defect fix: outbox retry storm (2026-11-27)
+
+Registration looked broken in the browser: it took 28–34 s and kept getting slower. Each request
+dispatched *every* unsent outbox row, and with the developer SMTP server absent each attempt costs
+~4 s on Windows; failed rows were retried forever regardless of `attempts` or `next_attempt_at`.
+`dispatch_pending_emails` now selects only rows with `sent_at IS NULL`, `attempts <
+outbox_max_attempts`, and a due `next_attempt_at`; exhausted messages stay queued for review. A
+regression test asserts that exhausted and backed-off rows are not retried. Measured after the fix:
+registration returns in ~4 s and no longer grows with the backlog; 78 tests pass, ruff
+check/format pass. Undeliverable pending verification rows in the local dev database were removed so
+the demo starts clean (verification is optional in F-002).
+
 ## ADR requirement (yes/no and why)
 
 **Yes — two ADRs are required.**

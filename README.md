@@ -97,11 +97,36 @@ page for demonstrating sign-up and sign-in against the F-002 API. Static files a
 storage; a reload starts a fresh session. It is a temporary academic demo, not the long-term Vue
 frontend planned in F-012.
 
+### Vue frontend (F-017)
+
+The Persian user interface lives in `frontend/` (Vue 3 + TypeScript + Vite). FastAPI redirects
+`GET /login` and `GET /register` to it in development and test, and serves `frontend/dist/index.html`
+in production.
+
+```powershell
+cd frontend
+npm install
+npm run dev      # http://127.0.0.1:5173, proxies /api to http://127.0.0.1:8000
+npm run test     # Vitest
+npm run build    # vue-tsc --noEmit + vite build -> frontend/dist
+```
+
+Node/npm may not be on `PATH`; the project uses portable Node v22.23.5 at
+`%LOCALAPPDATA%\Temp\opencode\node-portable\node-v22.23.5-win-x64`. Run the API separately with
+`python -m uvicorn app.main:app --reload --port 8000`.
+
+
 The first Admin is created offline, never via HTTP:
 
 ```powershell
 python -m app.services.identity.bootstrap --email admin@example.com --password-file .\bootstrap-secret.txt
 ```
+
+For local UI checks, `/login` shows a development-only «ورود به پنل مدیریت» shortcut when
+`frontend/.env.development` (gitignored) defines `VITE_DEMO_ADMIN_EMAIL` and
+`VITE_DEMO_ADMIN_PASSWORD` for a bootstrapped Admin account. Point those variables at your own demo
+admin; the block and its values are absent from production builds. This shortcut still calls the
+normal login API, so role checks and backend RBAC are unchanged.
 
 ### Layout
 

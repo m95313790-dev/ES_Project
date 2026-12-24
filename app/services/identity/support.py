@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -136,7 +136,15 @@ def dispatch_pending_emails(
     pending = list(
         session.scalars(
             select(EmailOutboxModel)
-            .where(EmailOutboxModel.sent_at.is_(None))
+            .where(
+                EmailOutboxModel.sent_at.is_(None),
+                # Exhausted messages stay for review; due messages respect the backoff window.
+                EmailOutboxModel.attempts < settings.outbox_max_attempts,
+                or_(
+                    EmailOutboxModel.next_attempt_at.is_(None),
+                    EmailOutboxModel.next_attempt_at <= now,
+                ),
+            )
             .order_by(EmailOutboxModel.created_at)
         )
     )
